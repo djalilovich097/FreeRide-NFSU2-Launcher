@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Шинный калькулятор · FreeRide</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090c10;color:#f5f7fa;font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:540px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+header,section,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin-bottom:12px}
+.logo{font:bold italic 15px Arial;letter-spacing:1px}
+i{color:#c3ff46}
+button,select{font:inherit;cursor:pointer;color:inherit;border:0;border-radius:10px;background:#212730;min-height:42px}
+button{padding:0 13px;font-size:13px;font-weight:600}
+#reset{background:none;color:#b5bfca;padding:0 4px}
+h1{font-size:clamp(21px,6vw,28px);letter-spacing:-.8px;margin:0 0 15px}
+nav{background:#171c23;border-radius:13px;padding:3px;gap:2px}
+nav button{flex:1;background:none;color:#a9b2be}
+[aria-pressed=true]{background:#333d49;color:white}
+canvas{aspect-ratio:400/224;display:block;width:100%;margin:4px 0 0}
+section{position:relative;align-items:stretch}
+article,aside{background:#151a21;border:1px solid #272f39;border-radius:16px;padding:13px;min-width:0}
+article{width:50%;--accent:#83caff}
+article+article{--accent:#c3ff46}article+article strong{padding-left:16px}
+strong{display:block;margin-bottom:6px;color:var(--accent);font-size:13px}
+h2{margin:4px 0 10px;font-size:clamp(16px,4.5vw,21px);white-space:nowrap;letter-spacing:-.4px}
+label,small,p{font-size:12px;color:#acb6c3}
+article label{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+select{font-size:16px;font-weight:650;padding-left:7px;width:66px}
+#swap{position:absolute;top:-10px;left:50%;transform:translateX(-50%);border-radius:50%;border:3px solid #090c10;width:42px;padding:0;font-size:22px}
+aside{margin-top:10px}
+.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+b{display:block;font-size:clamp(16px,4.5vw,21px);margin-top:4px}
+hr{margin:14px 0;border:0;border-top:1px solid #303640}
+input{width:100%;accent-color:#c3ff46;margin:12px 0 0;height:28px;cursor:pointer}
+p{line-height:1.55;margin:12px 4px}
+@media(max-width:375px){main{padding-inline:8px}article,aside{padding:9px}select{width:57px;padding-left:3px}label,small{font-size:11px}}
+</style>
+<main>
+<header><div class="logo">FREE<i>RIDE</i></div><button id="reset">↺ Сбросить</button></header>
+<h1>Шинный калькулятор</h1>
+<nav><button aria-pressed="true">Сбоку</button><button aria-pressed="false">Спереди</button><button aria-pressed="false">Наложить</button></nav>
+<canvas width="800" height="448" aria-label="Сравнение колёс в общем масштабе"></canvas>
+<section><article></article><article></article><button id="swap" aria-label="Поменять размеры местами">⇄</button></section>
+<aside aria-live="polite">
+<div class="metrics">
+<div><small>Диаметр</small><b id="delta"></b></div>
+<div><small>Клиренс</small><b id="lift"></b></div>
+<div><small>Ширина</small><b id="widthDiff"></b></div>
+</div>
+<hr>
+<div class="row"><label for="speed">На спидометре<b id="indicated"></b></label><div style="text-align:right"><small>По расчёту</small><b><i id="actual"></i></b></div></div>
+<input type="range" min="10" max="250" step="5" value="100" id="speed" aria-label="Скорость на спидометре">
+</aside>
+<p>Расчёт по номинальным размерам. Спидометр считаем точным на исходных шинах. Совместимость с дисками, арками и подвеской проверь отдельно.</p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), panels=[...document.querySelectorAll('article')], modes=[...document.querySelectorAll('nav button')];
+const canvas=document.querySelector('canvas'), c=canvas.getContext('2d'), colors=['#83caff','#c3ff46'];
+const defaults=[[225,45,17],[245,40,18]], fields=['Ширина','Профиль','Диск'];
+const seq=(a,b,s)=>Array.from({length:1+(b-a)/s},(_,i)=>a+i*s);
+const options=[seq(125,405,10),seq(20,90,5),seq(12,26,1)];
+let mode=0,frame,shown,angle=0;
+const fmt=n=>(Math.sign(n)*Math.round(Math.abs(n)*10+1e-8)/10).toLocaleString('ru-RU'), sign=n=>(n>=.05?'+':'')+fmt(n);
+function size([w,p,r]){
+ const rim=r*25.4, wall=w*p/100;
+ return {w,rim,d:rim+2*wall,wall};
+}
+panels.forEach((panel,i)=>{
+ const name=i?'Новые':'Исходные';
+ panel.innerHTML='<strong>'+name+'</strong><h2></h2>'+fields.map((f,j)=>
+ '<label>'+f+'<select aria-label="'+name+' · '+f+'">'+options[j].map(n=>'<option value="'+n+'">'+(j===2?'R':'')+n+(j===1?'%':'')+'</option>').join('')+'</select></label>').join('');
+ panel.onchange=update;
+});
+const read=()=>panels.map(p=>Array.from(p.querySelectorAll('select'),s=>+s.value));
+function set(values){
+ panels.forEach((p,i)=>p.querySelectorAll('select').forEach((s,j)=>s.value=values[i][j]));
+ update();
+}
+function speed(){
+ const [a,b]=read().map(size), v=+$('speed').value;
+ $('indicated').textContent=v+' км/ч';
+ $('actual').textContent=fmt(v*b.d/a.d)+' км/ч';
+}
+function update(){
+ const values=read(), target=values.map(size), [a,b]=target;
+ values.forEach(([w,p,r],i)=>panels[i].querySelector('h2').textContent=w+'/'+p+' R'+r);
+ $('delta').textContent=sign((b.d/a.d-1)*100)+' %';
+ $('lift').textContent=sign((b.d-a.d)/2)+' мм';
+ $('widthDiff').textContent=sign(b.w-a.w)+' мм';
+ speed();
+ cancelAnimationFrame(frame);
+ const from=shown, start=performance.now(), initial=angle;
+ function step(now){
+  const t=!from||matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.max(0,Math.min(1,(now-start)/460));
+  const k=1-(1-t)**3;
+  shown=target.map((wheel,i)=>Object.fromEntries(Object.entries(wheel).map(([key,n])=>[key,t===1?n:from[i][key]*(1-k)+n*k])));
+  angle=initial+k*.63;
+  draw();
+  if(t<1)frame=requestAnimationFrame(step);
+ }
+ step(start);
+}
+function circle(r,fill,line,lw=1){
+ c.beginPath();c.arc(0,0,r,0,Math.PI*2);
+ if(fill){c.fillStyle=fill;c.fill()}
+ if(line){c.lineWidth=lw;c.strokeStyle=line;c.stroke()}
+}
+function gradient(g,stops){
+ stops.forEach((color,i)=>g.addColorStop(i/(stops.length-1),color));return g;
+}
+function side(r,h,color){
+ circle(r,gradient(c.createRadialGradient(0,0,h,0,0,r),['#0a0b0e','#30343a','#20252c','#0d1015','#393e46']));
+ for(let j=0;j<96;j++){c.rotate(Math.PI/48);c.fillStyle='#090d11';c.fillRect(-.75,r-3,1.5,3)}
+ circle(r-4,null,color,1.3);
+ circle(h,'#10141a','#c7ced5',2);
+ circle(h*.78,'#555d65','#333b43',2);
+ for(let j=0;j<6;j++)circle(h*(.48+j*.05),null,'#70767d',.4);
+ c.fillStyle='#ec552c';c.beginPath();c.roundRect(-.8*h,-.32*h,.26*h,.64*h,4);c.fill();
+ c.rotate(angle);
+ for(let j=0;j<5;j++){
+  c.rotate(Math.PI*2/5);
+  for(const s of [-1,1]){
+   c.save();c.scale(s,1);c.scale(h,h);
+   c.fillStyle=gradient(c.createLinearGradient(0,0,.35,0),['#59616d','#e3e7eb','#687482','#c5cdd5']);
+   c.beginPath();c.moveTo(0,.12);c.lineTo(.1,.12);c.lineTo(.37,.91);c.lineTo(.24,.96);c.lineTo(0,.36);c.closePath();c.strokeStyle='#10151a';c.lineWidth=.035;c.stroke();c.fill();c.restore();
+  }
+ }
+ circle(.25*h,'#333b45','#88929b');circle(.13*h,'#0a0e13',color);
+ for(let j=0;j<5;j++){c.rotate(Math.PI*2/5);c.fillStyle='#11161c';c.fillRect(-1,h*.18-1,2,2)}
+}
+function front(r,w,color){
+ const half=w/2;
+ c.beginPath();c.roundRect(-half,-r,w,2*r,Math.min(12,w*.24));
+ c.fillStyle=gradient(c.createLinearGradient(-half,0,half,0),['#07090b','#434b54','#252b32','#3e464e','#090c10']);c.fill();
+ c.strokeStyle=color;c.lineWidth=1.3;c.stroke();c.clip();
+ for(const s of [-1,1]){
+  c.save();c.scale(s,1);c.strokeStyle='#0d1116';c.lineWidth=w*.045;
+  for(const x of [.11,.31]){c.beginPath();c.moveTo(x*w,-r);c.lineTo(x*w,r);c.stroke()}
+  c.lineWidth=1.6;
+  for(let y=-r-10;y<r+10;y+=8){
+   c.beginPath();c.moveTo(.11*w,y);c.lineTo(.31*w,y+4);c.moveTo(.31*w,y+1);c.lineTo(half,y+6);c.stroke();
+  }
+  c.restore();
+ }
+}
+function draw(){
+ const scale=Math.min(160/Math.max(...shown.map(a=>a.d)),150/Math.max(...shown.map(a=>a.w)));
+ c.clearRect(0,0,400,224);
+ c.fillStyle=gradient(c.createLinearGradient(0,0,0,224),['#090c10','#1a222d','#090c10']);c.fillRect(0,0,400,224);
+ c.fillStyle='#303844';c.fillRect(0,175,400,1);
+ shown.forEach(({d,w,rim,wall},i)=>{
+  const x=i?300:100,r=d*scale/2,h=rim*scale/2,color=colors[i];
+  c.save();c.translate(mode===2?200:x,175-r);
+  if(mode===0)side(r,h,color);
+  if(mode===1)front(r,w*scale,color);
+  if(mode===2){
+   if(!i)c.setLineDash([5,4]);
+   circle(r,color+'0e',color,2);circle(h,null,color,1.4);
+  }
+  c.restore();c.textAlign='center';c.fillStyle=color;c.font='bold 15px system-ui';
+  c.fillText((mode===1?'↔ '+fmt(w):'Ø '+fmt(d))+' мм',x,195);
+  c.font='12px system-ui';c.fillStyle='#aab4c1';c.fillText('Боковина '+fmt(wall)+' мм',x,213);
+ });
+}
+function resize(){
+ const factor=canvas.clientWidth*(devicePixelRatio||1)/400;
+ canvas.width=Math.round(400*factor);canvas.height=Math.round(224*factor);
+ c.setTransform(factor,0,0,factor,0,0);if(shown)draw();
+}
+window.addEventListener('resize',resize);
+modes.forEach((btn,i)=>btn.onclick=()=>{
+ mode=i;modes.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));draw();
+});
+$('speed').oninput=speed;
+$('swap').onclick=()=>set(read().reverse());
+$('reset').onclick=()=>{$('speed').value=100;modes[0].click();set(defaults)};
+resize();set(defaults);
+</script>
+</html>
