@@ -55,11 +55,11 @@
   function setU2(){
     const ready=Boolean(ticket);
     $('play-u2').disabled=false;
-    $('play-u2').firstChild.textContent=ready?'ЗАПУСТИТЬ UNDERGROUND 2 ':'ПОЛУЧИТЬ ДОСТУП К U2 ';
+    $('play-u2').firstChild.textContent=ready?'ЗАПУСТИТЬ UNDERGROUND 2 ':'ЗАПУСТИТЬ UNDERGROUND 2 ';
     $('u2-status').textContent=ready
       ? 'Личный одноразовый пропуск получен. Нажми «Запустить» до истечения 2 минут.'
       : u2Origin
-        ? 'Личный пропуск выдаёт @freeride_team_bot после проверки участия в команде.'
+        ? 'Telegram проверит участие в группе. Вводить ключ не нужно.'
         : 'Ссылка на сервер пока недоступна. Можно запросить доступ через бота.';
     $('u2-status').classList.toggle('offline',!u2Origin);
     const hub=$('open-hub');
@@ -88,7 +88,7 @@
     else toTelegram('nfsplay');
   });
   $('play-mw').addEventListener('click',()=>{
-    // MW owner-only access always goes through signed Telegram initData.
+    // MW group access always goes through signed Telegram initData.
     toTelegram('mwplay');
   });
   $('open-hub').addEventListener('click',()=>{
