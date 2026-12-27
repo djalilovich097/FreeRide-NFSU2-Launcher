@@ -53,3 +53,8 @@ footer{padding-top:15px}
 
 /* Telegram/WebView: safe areas and a compact, readable mobile layout. */
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}
+
+/* Empty candidate values inherit the selected axle's original configuration. */
+.new-hint{display:block;color:var(--dim);font-size:12px;margin-top:10px}
+.field input::placeholder{color:#71818c;opacity:.85;font-weight:500}
+.control-actions button:disabled{opacity:.42;cursor:default;pointer-events:none}

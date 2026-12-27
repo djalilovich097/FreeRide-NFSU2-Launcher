@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0e13"><meta name="referrer" content="no-referrer"><title>Шинный калькулятор · FreeRide Wheel Lab</title><link rel="stylesheet" href="wheel-lab-v2/style.css"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0e13"><meta name="referrer" content="no-referrer"><title>Шинный калькулятор · FreeRide Wheel Lab</title><link rel="stylesheet" href="wheel-lab-v2/style.css?v=3"></head>
 <body>
 <header class="top"><div class="brand"><span class="mark"><i></i><i></i><i></i></span><span>FREE<span class="accent">RIDE</span><small>ENGINEERING</small></span></div><div class="top-name">WHEEL LAB</div><button id="reset" class="quiet">Сброс</button></header>
 <main>
@@ -13,10 +13,10 @@
 </section>
 <section class="controls pane" id="controls">
 <div class="controltop"><div><h2>Колёса</h2></div><div class="tabs axle" role="group" aria-label="Ось"><button data-axle="front">Перед</button><button data-axle="rear" class="active">Зад</button></div></div>
-<div class="presets"><div><button title="Comfort" aria-label="18 дюймов — Comfort" data-preset="18">18″</button><button title="Sport" aria-label="19 дюймов — Sport" data-preset="19" class="selected">19″</button><button title="Staggered" aria-label="20 дюймов — Staggered" data-preset="20">20″</button><button title="Show" aria-label="21 дюймов — Show" data-preset="21">21″</button></div></div>
+<div class="presets"><div><button title="Comfort" aria-label="18 дюймов — Comfort" data-preset="18">18″</button><button title="Sport" aria-label="19 дюймов — Sport" data-preset="19">19″</button><button title="Staggered" aria-label="20 дюймов — Staggered" data-preset="20">20″</button><button title="Show" aria-label="21 дюймов — Show" data-preset="21">21″</button></div></div>
 <div class="set reference"><div class="set-title"><div><span class="dot stock"></span><b>Исходные</b></div></div><div class="field-grid" id="baseFields"></div></div>
-<div class="set modified"><div class="set-title"><div><span class="dot new"></span><b>Новые</b></div></div><div class="field-grid" id="newFields"></div></div>
-<div class="control-actions"><button id="copyAxle">На обе оси</button><button id="copyBase" class="secondary">Как исходные</button></div>
+<div class="set modified"><div class="set-title"><div><span class="dot new"></span><b>Новые</b></div></div><div class="field-grid" id="newFields"></div><small class="new-hint">Пустые поля сохраняют исходные значения.</small></div>
+<div class="control-actions"><button id="copyAxle">На обе оси</button><button id="copyBase" class="secondary">Очистить новые</button></div>
 </section>
 </div>
 <section class="analysis">
@@ -31,4 +31,4 @@
 <section class="pane xdrive" id="drivePanel"><div class="drive-head"><div><h3>Разница окружностей осей</h3></div><div class="drive-result"><b id="driveDiff">0.00%</b><span id="driveLabel">разница</span></div></div><div class="barrow"><span>Перед</span><div class="bar"><i id="frontBar"></i></div><b id="frontCirc">—</b></div><div class="barrow"><span>Зад</span><div class="bar"><i id="rearBar"></i></div><b id="rearCirc">—</b></div><p id="driveNote" class="note">Для xDrive учитывайте реальные окружности качения и допуски производителя. Калькулятор не подтверждает совместимость.</p></section>
 </div></details></section>
 <footer>Модель кузова условная. Перед установкой проверьте реальные зазоры, допустимые размеры и нагрузку.</footer>
-</main><script src="wheel-lab-v2/geometry.js"></script><script src="wheel-lab-v2/app.js"></script></body></html>
+</main><script src="wheel-lab-v2/geometry.js?v=3"></script><script src="wheel-lab-v2/app.js?v=3"></script></body></html>
